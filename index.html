@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>welcome to taki noriya's world</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%8E%86%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main class="stage" id="stage">
+    <!-- 底层背景：祭典原画（轻微推近 + 极缓慢漂浮） -->
+    <div class="bg" aria-hidden="true"></div>
+    <!-- 灯光翕动层：只罩在灯笼等光源上的暖色呼吸光 -->
+    <div class="bg-glow" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <!-- 烟花层：每次点击在这里插入一个透明 WebM -->
+    <div class="fx" id="fx" aria-hidden="true"></div>
+
+    <header class="title">
+      <img src="assets/title.png" alt="welcome to taki noriya's world" draggable="false" />
+    </header>
+
+    <p class="hint" id="hint">点击画面任意位置 · 绽放烟花</p>
+
+    <div class="scroll-hint" id="scrollHint" aria-hidden="true">
+      <span class="scroll-arrow">▾</span>
+      <span class="scroll-text">滚动 · 进入下一页</span>
+    </div>
+
+    <!-- 背景音乐：浏览器不允许带声自动播放，首次点击页面时开始 -->
+    <audio id="bgm" src="assets/bgm.m4a" loop preload="auto"></audio>
+
+    <!-- 不支持透明 VP9 的浏览器（如 Safari）退回 Canvas 粒子烟花 -->
+    <canvas id="fallback" hidden></canvas>
+  </main>
+
+  <!-- ================= 第二页：海 · 抽帧动画 ================= -->
+  <section class="page--sea" id="page2" aria-hidden="true">
+    <div class="sea-frames" id="seaFrames" aria-hidden="true">
+      <img class="is-on" src="assets/beach/wave_1.webp" alt="" draggable="false" />
+      <img src="assets/beach/wave_2.webp" alt="" draggable="false" />
+      <img src="assets/beach/wave_3.webp" alt="" draggable="false" />
+      <img src="assets/beach/wave_4.webp" alt="" draggable="false" />
+      <img src="assets/beach/wave_5.webp" alt="" draggable="false" />
+      <img src="assets/beach/wave_6.webp" alt="" draggable="false" />
+      <img src="assets/beach/wave_7.webp" alt="" draggable="false" />
+    </div>
+    <div class="sea-veil" aria-hidden="true"></div>
+
+    <!-- 漂浮的照片：按参考版型散落；外框是海滩背景里裁出的等比画布 -->
+    <div class="sea-gallery" id="seaGallery" aria-hidden="true">
+      <figure class="photo" style="--x:48.3%; --y:28.6%; --w:16.3%; --ar:1.499; --rot:23deg; --i:0; --dur:9.4s">
+        <div class="photo-drift">
+          <div class="photo-mat" style="background-image:url('assets/photos/frames/f3.webp')">
+            <img src="assets/photos/p3.jpg" alt="" draggable="false" />
+          </div>
+        </div>
+      </figure>
+
+      <figure class="photo" style="--x:30.4%; --y:46.3%; --w:13.2%; --ar:0.752; --rot:42deg; --i:1; --dur:10.6s">
+        <div class="photo-drift">
+          <div class="photo-mat" style="background-image:url('assets/photos/frames/f4.webp')">
+            <img src="assets/photos/p4.jpg" alt="" draggable="false" />
+          </div>
+        </div>
+      </figure>
+
+      <figure class="photo" style="--x:68.8%; --y:47.3%; --w:15.2%; --ar:0.667; --rot:24deg; --i:2; --dur:9.9s">
+        <div class="photo-drift">
+          <div class="photo-mat" style="background-image:url('assets/photos/frames/f2.webp')">
+            <img src="assets/photos/p2.jpg" alt="" draggable="false" />
+          </div>
+        </div>
+      </figure>
+
+      <figure class="photo" style="--x:48.9%; --y:60.6%; --w:18.6%; --ar:1.403; --rot:26deg; --i:3; --dur:11.2s">
+        <div class="photo-drift">
+          <div class="photo-mat" style="background-image:url('assets/photos/frames/f1.webp')">
+            <img src="assets/photos/p1.jpg" alt="" draggable="false" />
+          </div>
+        </div>
+      </figure>
+    </div>
+
+    <!-- 照片下方一横排：联系方式贴纸 -->
+    <nav class="contact-row" aria-label="联系方式">
+      <button class="chip" type="button" data-kind="wechat" aria-label="微信">
+        <img src="assets/icons/wx.webp" alt="微信" draggable="false" />
+      </button>
+      <button class="chip" type="button" data-kind="about" aria-label="个人介绍">
+        <img src="assets/icons/about.webp" alt="个人介绍" draggable="false" />
+      </button>
+      <button class="chip" type="button" data-kind="mail" aria-label="邮箱">
+        <img src="assets/icons/mail.webp" alt="邮箱" draggable="false" />
+      </button>
+      <button class="chip" type="button" data-kind="tel" aria-label="电话">
+        <img src="assets/icons/tel.webp" alt="电话" draggable="false" />
+      </button>
+    </nav>
+
+    <!-- 左侧：点图标弹出的消息气泡（微信式自上而下堆叠，10s 自动消失） -->
+    <div class="msg-stack" id="msgStack" aria-live="polite"></div>
+
+    <!-- 右下角：点击 / 悬停照片弹出的绿色气泡（自己发的消息，右对齐） -->
+    <div class="green-stack" id="greenStack" aria-live="polite"></div>
+
+    <p class="sea-hint sea-hint--top" id="seaHint">
+      <span class="sea-arrow">↑</span>
+      <span>滚动 · 返回祭典</span>
+    </p>
+
+    <p class="sea-hint sea-hint--bottom" id="kaleidoHint">
+      <span>滚动 · 打开万花筒</span>
+      <span class="sea-arrow sea-arrow--down">▾</span>
+    </p>
+
+    <!-- 海浪声：与祭典 BGM 交叉淡变 -->
+    <audio id="waves" src="assets/waves.m4a" loop preload="auto"></audio>
+  </section>
+
+  <!-- 第三页：万花筒（纯白底 + 红/橙心形围边，内容由后续步骤填充） -->
+  <section class="page--kaleido" id="page3" aria-hidden="true">
+    <div class="heart-frame" id="heartFrame" aria-hidden="true"></div>
+
+    <!-- 散落的照片：按参考版型错落摆位，红/橙双色边框，原地上下缓缓翕动 -->
+    <div class="kaleido-photos" id="kaleidoPhotos" aria-hidden="true">
+      <figure class="kphoto kphoto--1" style="--dur:8.6s; --delay:-1.4s">
+        <div class="kphoto-bob"><div class="kphoto-frame">
+          <img src="assets/photos/kaleido/k1.webp" alt="" draggable="false" />
+        </div></div>
+      </figure>
+      <figure class="kphoto kphoto--2" style="--dur:7.4s; --delay:-3.1s">
+        <div class="kphoto-bob"><div class="kphoto-frame">
+          <img src="assets/photos/kaleido/k2.webp" alt="" draggable="false" />
+        </div></div>
+      </figure>
+      <figure class="kphoto kphoto--3" style="--dur:9.2s; --delay:-.6s">
+        <div class="kphoto-bob"><div class="kphoto-frame">
+          <img src="assets/photos/kaleido/k3.webp" alt="" draggable="false" />
+        </div></div>
+      </figure>
+      <figure class="kphoto kphoto--4" style="--dur:7.8s; --delay:-2.2s">
+        <div class="kphoto-bob"><div class="kphoto-frame">
+          <img src="assets/photos/kaleido/k4.webp" alt="" draggable="false" />
+        </div></div>
+      </figure>
+      <figure class="kphoto kphoto--5" style="--dur:8.1s; --delay:-4.3s">
+        <div class="kphoto-bob"><div class="kphoto-frame">
+          <img src="assets/photos/kaleido/k5.webp" alt="" draggable="false" />
+        </div></div>
+      </figure>
+      <figure class="kphoto kphoto--6" style="--dur:9.6s; --delay:-1.9s">
+        <div class="kphoto-bob"><div class="kphoto-frame">
+          <img src="assets/photos/kaleido/k6.webp" alt="" draggable="false" />
+        </div></div>
+      </figure>
+      <figure class="kphoto kphoto--7" style="--dur:8.9s; --delay:-3.7s">
+        <div class="kphoto-bob"><div class="kphoto-frame">
+          <img src="assets/photos/kaleido/k7.webp" alt="" draggable="false" />
+        </div></div>
+      </figure>
+      <figure class="kphoto kphoto--8" style="--dur:7.1s; --delay:-2.8s">
+        <div class="kphoto-bob"><div class="kphoto-frame">
+          <img src="assets/photos/kaleido/k8.webp" alt="" draggable="false" />
+        </div></div>
+      </figure>
+      <figure class="kphoto kphoto--9" style="--dur:8.4s; --delay:-5.1s">
+        <div class="kphoto-bob"><div class="kphoto-frame">
+          <img src="assets/photos/kaleido/k9.webp" alt="" draggable="false" />
+        </div></div>
+      </figure>
+
+      <!-- 版式空档里的「摄影作品」手写字 logo -->
+      <figure class="klogo">
+        <img src="assets/photos/kaleido/logo-shoot.webp" alt="摄影作品" draggable="false" />
+      </figure>
+
+      <!-- 右下空档：摄影履历小字 -->
+      <div class="knote">
+        <p class="knote-title">累计人像摄影 <b>28</b> 组 · <b>500</b> 余张</p>
+        <i class="knote-rule"></i>
+        <p class="knote-body">擅长人像摄影 / 私房写真 / 情绪叙事摄影</p>
+        <p class="knote-body">设备 · 索尼 A7M3 · 腾龙 f/1.8 25-75</p>
+      </div>
+    </div>
+
+    <!-- 屏幕正中心的 3D 红心：缓慢自转，悬停时停下并上下翕动 -->
+    <canvas class="heart3d" id="heart3d" aria-hidden="true"></canvas>
+
+    <p class="sea-hint sea-hint--top" id="kaleidoBackHint">
+      <span class="sea-arrow">↑</span>
+      <span>滚动 · 返回海滩</span>
+    </p>
+
+    <p class="sea-hint sea-hint--bottom sea-hint--biz" id="bizHint">
+      <span>滚动 · 进入商业经历</span>
+      <span class="sea-arrow sea-arrow--down">▾</span>
+    </p>
+  </section>
+
+  <!-- ================= 第四页：商业经历 ================= -->
+  <section class="page--biz" id="page4" aria-hidden="true">
+    <div class="biz-paper" aria-hidden="true"></div>
+
+    <!-- 点击掉落的药片：在纸纹之上、正文文字之下 -->
+    <div class="pill-layer" id="pillLayer" aria-hidden="true"></div>
+
+    <div class="biz-wrap">
+      <header class="biz-head">
+        <p class="biz-kicker">04 — COMMERCE</p>
+        <h2 class="biz-title">商业经历</h2>
+        <p class="biz-lead">保健品品牌「普丽普莱」· 唯品会 / 淘宝 / 天猫旗舰店 全渠道运营</p>
+      </header>
+
+      <div class="biz-body">
+        <aside class="biz-id">
+          <div class="biz-id-photo">
+            <img src="assets/photos/biz/portrait.webp" alt="宋梓豪" draggable="false" />
+          </div>
+          <p class="biz-name">宋梓豪</p>
+          <p class="biz-en">TAKI NORIYA</p>
+          <p class="biz-role">电商运营 · 视觉 · 供应链</p>
+          <ul class="biz-tags">
+            <li>唯品会</li>
+            <li>淘宝</li>
+            <li>天猫</li>
+          </ul>
+
+          <dl class="biz-meta">
+            <div><dt>品牌</dt><dd>普丽普莱</dd></div>
+            <div><dt>品类</dt><dd>保健品</dd></div>
+            <div><dt>渠道</dt><dd>唯品会 / 淘宝 / 天猫</dd></div>
+            <div><dt>系统</dt><dd>东运运营宝</dd></div>
+          </dl>
+        </aside>
+
+        <div class="biz-main">
+          <!-- 关键数字 -->
+          <ul class="biz-kpis">
+            <li><b>3</b><span>平台旗舰店</span></li>
+            <li><b>50<i>w+</i></b><span>线下门店月销</span></li>
+            <li><b>6</b><span>项在管职责</span></li>
+            <li><b>4</b><span>段业务闭环</span></li>
+          </ul>
+
+          <!-- 职责拆解表：右侧条形长度＝投入强度（自评） -->
+          <table class="biz-table">
+            <caption>主要工作内容 · 职责拆解</caption>
+            <colgroup>
+              <col class="c-cat" />
+              <col />
+              <col class="c-to" />
+              <col class="c-bar" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">板块</th>
+                <th scope="col">具体工作</th>
+                <th scope="col">对接方</th>
+                <th scope="col" class="col-bar">投入强度</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">网店运营</th>
+                <td>唯品会 / 淘宝 / 天猫旗舰店日常运营、活动与价格节奏</td>
+                <td>3 个平台</td>
+                <td class="bar"><span class="bar-track"><i style="--v:.94"></i></span></td>
+              </tr>
+              <tr>
+                <th scope="row">视觉与上架</th>
+                <td>商品主图设计、详情页制作与商品上架维护</td>
+                <td>设计 / 商品</td>
+                <td class="bar"><span class="bar-track"><i style="--v:.82"></i></span></td>
+              </tr>
+              <tr>
+                <th scope="row">平台对接</th>
+                <td>店铺小二日常沟通、活动报名与资源位争取</td>
+                <td>平台运营</td>
+                <td class="bar"><span class="bar-track"><i style="--v:.74"></i></span></td>
+              </tr>
+              <tr>
+                <th scope="row">品牌配货</th>
+                <td>品牌中心配货、库存与货期跟进</td>
+                <td>品牌中心</td>
+                <td class="bar"><span class="bar-track"><i style="--v:.68"></i></span></td>
+              </tr>
+              <tr>
+                <th scope="row">供应链</th>
+                <td>供应商 / 物流 / 发货环节的工作对接</td>
+                <td>供应链</td>
+                <td class="bar"><span class="bar-track"><i style="--v:.66"></i></span></td>
+              </tr>
+              <tr>
+                <th scope="row">门店与系统</th>
+                <td>东运运营宝持续维护网店，线下门店对接与销售跟踪</td>
+                <td>线下门店</td>
+                <td class="bar"><span class="bar-track"><i style="--v:.9"></i></span></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- 销售额可视化 -->
+          <div class="biz-sales">
+            <div class="biz-sales-head">
+              <p>线下总对接门店 · 月度销售额</p>
+              <b>50<span>w+</span></b>
+            </div>
+            <div class="biz-sales-track" style="--v:.667">
+              <span class="biz-sales-fill"></span>
+            </div>
+            <div class="biz-sales-axis"><span>0</span><span>25w</span><span>50w</span><span>75w</span></div>
+          </div>
+
+          <p class="biz-note">
+            从主图设计、上架、平台对接，到品牌中心配货与供应链发货，一条链路自己跟到底；
+            日常维护统一落在「东运运营宝」。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <p class="sea-hint sea-hint--top" id="bizBackHint">
+      <span class="sea-arrow">↑</span>
+      <span>滚动 · 返回万花筒</span>
+    </p>
+
+    <!-- 滚到底才浮起来：继续往下进入「我的兴趣」 -->
+    <p class="sea-hint interest-hint" id="interestHint">
+      <span>滚动 · 我的兴趣</span>
+      <span class="sea-arrow sea-arrow--down">▾</span>
+    </p>
+  </section>
+
+  <!-- ================= 第五页：我的兴趣（雨夜循环影像铺底） ================= -->
+  <section class="page--interest" id="page5" aria-hidden="true">
+    <!-- 背景影像：无音轨、静音循环，声音全部交给上一页正在放的那首 BGM -->
+    <video class="int-video" id="intVideo" muted loop playsinline preload="auto"
+           poster="assets/video/interest-bg.jpg" aria-hidden="true">
+      <source src="assets/video/interest-bg.mp4" type="video/mp4" />
+    </video>
+    <div class="int-veil" aria-hidden="true"></div>
+    <div class="int-grain" aria-hidden="true"></div>
+
+    <!-- 左上：四格影像拼图，倾斜摆着；光标靠近就放大归正 -->
+    <figure class="int-love" id="intLove" tabindex="0" role="button"
+            aria-label="展开这组关于爱的影像习作">
+      <img class="int-love-img" src="assets/photos/interest/love-story.webp"
+           width="663" height="1400" decoding="async" draggable="false"
+           alt="四格影像：沙发上的拥抱、窗前舞动的身影、走廊里的回望、草地上并肩躺着的人" />
+    </figure>
+
+    <!-- 右侧：白色半透明玻璃框里的自述 -->
+    <blockquote class="int-quote">
+      <p>我喜欢文学影视作品中对爱的探究，自己也有过相关文字或者拍摄方面的创作，友情和爱情，都是我最喜欢的课题。</p>
+    </blockquote>
+
+    <!-- 下方左：同一张牛皮纸上的第二段自述 -->
+    <blockquote class="int-quote int-quote--2">
+      <p>这是我最喜欢的小说，我不知道我是否会从业艺术类的工作，我认为青春，酒精，爱情，友情是世界上最美好最温柔最艺术的事情，我永远会为了美好的东西驻足奔波。</p>
+    </blockquote>
+
+    <!-- 下方右：一本书 + 两张电影海报，互相压着，只露出各自的一点边 -->
+    <div class="int-stack" id="intStack" role="group"
+         aria-label="关于《从你的全世界路过》：一本小说与两张电影海报">
+      <img class="int-stack-img" src="assets/photos/interest/book.webp" width="400" height="494"
+           decoding="async" draggable="false" alt="《从你的全世界路过》书封，黄色封面" />
+      <img class="int-stack-img" src="assets/photos/interest/poster-a.webp" width="400" height="614"
+           decoding="async" draggable="false" alt="电影剧照：夜里天台上的两个人" />
+      <img class="int-stack-img" src="assets/photos/interest/poster-b.webp" width="456" height="626"
+           decoding="async" draggable="false" alt="电影海报：戴黑框眼镜的男主角，绿紫色调" />
+    </div>
+
+    <p class="sea-hint sea-hint--top" id="interestBackHint">
+      <span class="sea-arrow">↑</span>
+      <span>滚动 · 返回商业经历</span>
+    </p>
+  </section>
+
+  <!-- ================= 第六页：结束页（极简白） ================= -->
+  <section class="page--end" id="page6" aria-hidden="true">
+    <p class="end-note">顺嘴一提这页是极简的设定</p>
+
+    <div class="end-stage">
+      <figure class="end-avatar">
+        <img src="assets/photos/end/avatar.webp" width="352" height="352"
+             decoding="async" draggable="false" alt="宋梓豪的照片" />
+      </figure>
+      <h2 class="end-name">Taki noryia</h2>
+      <p class="end-name end-name--cn">宋梓豪</p>
+      <p class="end-credit">以上部分全程为本人自己创意和ai铺设</p>
+    </div>
+
+    <p class="end-call">如果你对我的能力或者本人感兴趣欢迎交朋友/递offer/讨论问题</p>
+
+    <p class="end-hint" id="endBackHint"><span class="sea-arrow">↑</span> 滚动 · 返回我的兴趣</p>
+
+    <div class="end-links">
+      <button class="end-link" id="endResume" type="button">点击获得我的书面简历</button>
+      <button class="end-link" id="endContact" type="button">点击进入我的联系方式页面</button>
+    </div>
+  </section>
+
+  <!-- 背景音乐开关：万花筒 / 商业页左下角 -->
+  <button class="music-btn" id="musicBtn" type="button" aria-label="背景音乐" aria-pressed="true" title="背景音乐 · 开启">
+    <span class="mb-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+  </button>
+
+  <script src="js/lib/three.min.js"></script>
+  <script src="js/lib/GLTFLoader.js"></script>
+  <script src="js/heart_glb_data.js"></script>
+  <script src="js/music.js"></script>
+  <script src="js/scene2.js"></script>
+  <script src="js/click-words.js"></script>
+  <script src="js/fireworks.js"></script>
+  <script src="js/kaleido.js"></script>
+  <script src="js/heart3d.js"></script>
+  <script src="js/pills.js"></script>
+</body>
+</html>

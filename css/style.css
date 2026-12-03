@@ -1,0 +1,2873 @@
+/* ===========================================================
+   第一页：祭典之夜 · 点击放烟花
+   层级：背景图(0) → 暗角(1) → 烟花层(2) → 标题(3) → 提示(4)
+   =========================================================== */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #0a0710;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  cursor: url("../assets/cursor-fan.png") 29 27, crosshair;
+  touch-action: manipulation;
+  user-select: none;
+  transition:
+    opacity .9s ease,
+    transform 1.15s cubic-bezier(.22, .61, .36, 1),
+    filter .9s ease;
+}
+
+/* 按下瞬间换成收拢的折扇光标（手感像扇子被合上） */
+.stage.is-clicking {
+  cursor: url("../assets/cursor-fan-click.png") 59 12, crosshair;
+}
+
+/* ---------- 背景插画：载入时轻微推近，之后极缓慢漂浮 ---------- */
+
+.bg {
+  position: absolute;
+  inset: -3%;
+  background: url("../assets/bg.jpg") center / cover no-repeat;
+  transform: scale(1.08);
+  animation:
+    bg-in 1.8s cubic-bezier(.22, .61, .36, 1) both,
+    bg-drift 48s ease-in-out 1.8s infinite alternate,
+    bg-breathe 9s ease-in-out 1.8s infinite;
+}
+
+/* 整图极缓呼吸：亮度与饱和度一起明灭，幅度很小不抢戏 */
+@keyframes bg-breathe {
+  0%, 100% { filter: brightness(1)    saturate(1);    }
+  50%      { filter: brightness(1.06) saturate(1.08); }
+}
+
+/* ---------- 灯光翕动层：暖色光斑只落在灯笼/光源上 ---------- */
+
+.bg-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;      /* 只提亮，不遮画面 */
+}
+
+/* 两组光斑用不同周期、不同相位交替明灭，看起来就是灯在忽明忽暗 */
+.bg-glow::before,
+.bg-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.bg-glow::before {
+  background:
+    radial-gradient(17% 22% at 8%  14%, rgba(255, 186, 110, .30), transparent 70%),
+    radial-gradient(20% 20% at 30% 30%, rgba(255, 170,  90, .20), transparent 70%),
+    radial-gradient(16% 24% at 88% 30%, rgba(255, 196, 120, .32), transparent 70%),
+    radial-gradient(13% 18% at 62% 26%, rgba(255, 180, 100, .22), transparent 70%);
+  animation: glow-a 6.8s ease-in-out infinite;
+}
+
+.bg-glow::after {
+  background:
+    radial-gradient(19% 26% at 20% 24%, rgba(255, 178,  96, .20), transparent 70%),
+    radial-gradient(24% 26% at 46% 56%, rgba(255, 160,  80, .16), transparent 70%),
+    radial-gradient(17% 22% at 82% 62%, rgba(255, 188, 110, .24), transparent 70%),
+    radial-gradient(15% 20% at 68% 34%, rgba(255, 170,  90, .18), transparent 70%);
+  animation: glow-b 8.6s ease-in-out infinite;
+}
+
+@keyframes glow-a {
+  0%, 100% { opacity: .30; }
+  45%      { opacity: 1;   }
+  62%      { opacity: .50; }
+  82%      { opacity: .88; }
+}
+
+@keyframes glow-b {
+  0%, 100% { opacity: .88; }
+  28%      { opacity: .38; }
+  55%      { opacity: .82; }
+  76%      { opacity: .48; }
+}
+
+@keyframes bg-in {
+  from { opacity: 0; transform: scale(1.14); }
+  to   { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes bg-drift {
+  from { transform: scale(1.08) translate3d(0, 0, 0); }
+  to   { transform: scale(1.12) translate3d(-1.2%, -1%, 0); }
+}
+
+/* ---------- 暗角：让烟花和标题更跳出来 ---------- */
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(125% 95% at 50% 45%,
+      rgba(9, 6, 16, 0) 34%,
+      rgba(9, 6, 16, .38) 74%,
+      rgba(9, 6, 16, .68) 100%),
+    linear-gradient(to bottom,
+      rgba(9, 6, 16, .35) 0%,
+      rgba(9, 6, 16, 0) 22%,
+      rgba(9, 6, 16, 0) 76%,
+      rgba(9, 6, 16, .42) 100%);
+}
+
+/* ---------- 烟花层 ---------- */
+
+.fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.fx video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  mix-blend-mode: screen;          /* 叠加发光感 */
+  filter: saturate(1.12) contrast(1.06) brightness(1.05);
+  will-change: transform, opacity;
+  transition: opacity .12s linear;
+}
+
+/* 向上喷射型素材原片底边是裁切口，用遮罩柔化 */
+.fx video.is-fan {  -webkit-mask-image: linear-gradient(to bottom,
+    #000 0%, #000 86%, rgba(0, 0, 0, .35) 96%, transparent 100%);
+  mask-image: linear-gradient(to bottom,
+    #000 0%, #000 86%, rgba(0, 0, 0, .35) 96%, transparent 100%);
+}
+
+/* 球型爆点素材偏暗偏小，单独提亮，避免被灯火盖住 */
+.fx video.is-orb {
+  filter: saturate(1.22) contrast(1.12) brightness(1.34)
+          drop-shadow(0 0 18px rgba(255, 214, 160, .28));
+}
+
+/* 点击涟漪 + 爆闪 */
+.ripple {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgba(255, 226, 190, .75);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: ripple-out .72s cubic-bezier(.16, .8, .3, 1) forwards;
+}
+
+@keyframes ripple-out {
+  from { opacity: .9; width: 14px; height: 14px; }
+  to   { opacity: 0;  width: 150px; height: 150px; border-width: 0; }
+}
+
+.flash {
+  position: absolute;
+  width: 160px;
+  height: 160px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle,
+    rgba(255, 248, 228, .55) 0%,
+    rgba(255, 205, 140, .22) 38%,
+    rgba(255, 180, 100, 0) 70%);
+  pointer-events: none;
+  animation: flash-out .55s ease-out forwards;
+}
+
+@keyframes flash-out {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(.55); }
+  to   { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
+}
+
+/* ---------- 标题 ---------- */
+
+.title {
+  position: absolute;
+  z-index: 3;
+  top: clamp(100px, 18vh, 200px);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-align: center;
+}
+
+.title img {
+  display: block;
+  width: min(70vw, 1010px);
+  height: auto;
+  opacity: 0;
+  filter: drop-shadow(0 2px 26px rgba(255, 176, 96, .34));
+  animation:
+    title-in 1.5s cubic-bezier(.22, .61, .36, 1) .35s both,
+    title-float 9s ease-in-out 2s infinite;
+}
+
+@keyframes title-in {
+  from { opacity: 0; transform: translateY(16px) scale(.98); filter: blur(6px); }
+  to   { opacity: .95; transform: translateY(0) scale(1); filter: blur(0); }
+}
+
+@keyframes title-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25%      { transform: translateY(-14px) rotate(-.6deg); }
+  50%      { transform: translateY(-24px) rotate(0deg); }
+  75%      { transform: translateY(-10px) rotate(.6deg); }
+}
+
+/* ---------- 提示语 ---------- */
+
+.hint {
+  position: absolute;
+  z-index: 4;
+  bottom: clamp(22px, 6vh, 54px);
+  left: 50%;
+  margin: 0;
+  padding: .62em 1.5em;
+  transform: translateX(-50%);
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+  font-size: clamp(12px, 1.05vw, 15px);
+  letter-spacing: .22em;
+  color: rgba(255, 246, 236, .96);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, .75);
+  white-space: nowrap;
+  pointer-events: none;
+  border-radius: 999px;
+  background: rgba(12, 8, 18, .34);
+  border: 1px solid rgba(255, 232, 205, .16);
+  backdrop-filter: blur(7px) saturate(1.1);
+  -webkit-backdrop-filter: blur(7px) saturate(1.1);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, .3);
+  transition: opacity .8s ease;
+  animation: hint-breathe 3.8s ease-in-out infinite;
+}
+
+.hint.is-gone { opacity: 0; animation: none; }
+
+@keyframes hint-breathe {
+  0%, 100% { opacity: .28; transform: translateX(-50%) scale(.97); }
+  50%      { opacity: 1;   transform: translateX(-50%) scale(1.05); }
+}
+
+/* ---------- 底部滚动提示：翕动 ---------- */
+
+.scroll-hint {
+  position: absolute;
+  z-index: 4;
+  bottom: clamp(10px, 2vh, 20px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  transform: translateX(-50%);
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+  font-size: clamp(10px, .82vw, 12px);
+  letter-spacing: .3em;
+  color: rgba(255, 244, 230, .9);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, .7);
+  white-space: nowrap;
+  pointer-events: none;
+  padding: .34em .95em;
+  border-radius: 999px;
+  background: rgba(12, 8, 18, .42);
+  border: 1px solid rgba(255, 232, 205, .14);
+  backdrop-filter: blur(6px) saturate(1.05);
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  animation: scroll-flutter 2.6s ease-in-out infinite;
+}
+
+.scroll-arrow {
+  display: inline-block;
+  font-size: .95em;
+  animation: arrow-bob 1.8s ease-in-out infinite;
+}
+
+@keyframes scroll-flutter {
+  0%, 100% {
+    opacity: .45;
+    transform: translateX(-50%) translateY(3px) scale(.97);
+    letter-spacing: .27em;
+    filter: blur(.2px);
+  }
+  50% {
+    opacity: .95;
+    transform: translateX(-50%) translateY(-3px) scale(1.03);
+    letter-spacing: .34em;
+    filter: blur(0);
+  }
+}
+
+@keyframes arrow-bob {
+  0%, 100% { transform: translateY(-1px); opacity: .5; }
+  50%      { transform: translateY(3px);  opacity: 1; }
+}
+
+/* 滚动触发瞬间的加强反馈 */
+.scroll-hint.is-active {
+  animation: none;
+  opacity: 1;
+  text-shadow: 0 0 18px rgba(255, 214, 150, .9), 0 1px 10px rgba(0, 0, 0, .7);
+}
+
+/* ---------- Canvas 兜底 ---------- */
+
+#fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+/* ===========================================================
+   第二页：海 · 抽帧动画
+   =========================================================== */
+
+.page--sea {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  background: #f3ece0;
+  cursor: url("../assets/cursor-gull.png") 36 32, auto;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(100%);
+  box-shadow: 0 -26px 64px rgba(18, 14, 10, .32);
+  transition:
+    transform 1.15s cubic-bezier(.22, .61, .36, 1),
+    visibility 0s linear 1.15s;
+}
+
+/* 按下瞬间换成滑翔展翅的海鸥（翅膀展开，像被惊动） */
+.page--sea.is-clicking {
+  cursor: url("../assets/cursor-gull-click.png") 48 20, auto;
+}
+
+/* 抓到东西了：光标临时换成叼着海货的海鸥（按下时也保持这一只） */
+.page--sea.is-caught[data-catch="squid"],
+.page--sea.is-caught[data-catch="squid"].is-clicking {
+  cursor: url("../assets/cursor-gull-squid.png") 56 51, auto;
+}
+
+.page--sea.is-caught[data-catch="star"],
+.page--sea.is-caught[data-catch="star"].is-clicking {
+  cursor: url("../assets/cursor-gull-star.png") 56 47, auto;
+}
+
+.page--sea.is-caught[data-catch="crab"],
+.page--sea.is-caught[data-catch="crab"].is-clicking {
+  cursor: url("../assets/cursor-gull-crab.png") 56 50, auto;
+}
+
+/* 「抓到东西了」：从点击处缓缓向上浮动消失 */
+.catch-word {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  top: 0;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+  font-size: clamp(16px, 1.6vw, 25px);
+  font-weight: 600;
+  letter-spacing: .2em;
+  white-space: nowrap;
+  color: rgba(255, 255, 252, 1);
+  text-shadow:
+    0 1px 2px rgba(28, 22, 14, .85),
+    0 2px 6px rgba(28, 22, 14, .7),
+    0 8px 22px rgba(28, 22, 14, .5);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: catch-rise 2.1s cubic-bezier(.22, .68, .3, 1) forwards;
+}
+
+@keyframes catch-rise {
+  0%   { opacity: 0; transform: translate(-50%, -46%) scale(.92); }
+  16%  { opacity: 1; transform: translate(-50%, -58%) scale(1); }
+  70%  { opacity: .96; }
+  100% { opacity: 0; transform: translate(-50%, calc(-50% - 104px)) scale(1.02); }
+}
+
+/* 进入：海面整块从下方推上来盖住祭典，祭典在它身后缩小虚化退场 */
+body.on-sea .page--sea {
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition:
+    transform 1.15s cubic-bezier(.22, .61, .36, 1),
+    visibility 0s;
+}
+
+body.on-sea .stage {
+  transform: scale(.95);
+  filter: blur(2.5px) brightness(.98);
+  visibility: hidden;
+  transition:
+    transform 1.15s cubic-bezier(.22, .61, .36, 1),
+    filter .9s ease,
+    visibility 0s linear 1.15s;
+}
+
+/* 逐帧叠放：每帧停留后缓慢溶接，切换期间同时缓慢推近 */
+.sea-frames {
+  position: absolute;
+  inset: 0;
+}
+
+.sea-frames img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.045);
+  transition:
+    opacity 1.45s ease-in-out,
+    transform 9.5s linear;
+  will-change: opacity, transform;
+  pointer-events: none;
+}
+
+.sea-frames img.is-on {
+  opacity: 1;
+  transform: scale(1.085);
+}
+
+/* 极轻的暖调暗角，把海面压得柔一点 */
+.sea-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(125% 95% at 50% 42%,
+      rgba(255, 248, 232, 0) 46%,
+      rgba(120, 96, 68, .14) 82%,
+      rgba(96, 76, 52, .26) 100%),
+    linear-gradient(to bottom,
+      rgba(255, 250, 240, .22) 0%,
+      rgba(255, 250, 240, 0) 16%,
+      rgba(255, 250, 240, 0) 82%,
+      rgba(120, 96, 68, .14) 100%);
+}
+
+/* ---------- 漂浮的照片：按参考版型散落 ---------- */
+
+/* 版型容器：比例沿用参考图 1264×705，内部全部按百分比摆位，整体等比缩放 */
+.sea-gallery {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  width: min(96vw, 1500px);
+  aspect-ratio: 1264 / 705;
+  transform:
+    translate(-50%, -50%)
+    translate3d(var(--px, 0px), var(--py, 0px), 0)
+    scale(var(--gs, 1));
+  pointer-events: none;
+  will-change: transform;
+}
+
+.photo {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  aspect-ratio: var(--ar);
+  margin: 0;
+  translate: -50% -50%;
+  rotate: var(--rot);
+  opacity: 0;
+  scale: .9;
+  z-index: 1;
+  pointer-events: auto;
+  transition:
+    opacity .95s ease,
+    scale 1.1s cubic-bezier(.22, .61, .36, 1);
+  transition-delay: calc(var(--i) * 110ms);
+}
+
+body.on-sea .photo {
+  opacity: 1;
+  scale: 1;
+}
+
+/* 单独一层做漂浮，避免和定位/旋转的 transform 打架 */
+.photo-drift {
+  width: 100%;
+  height: 100%;
+  animation: photo-float var(--dur, 10s) ease-in-out infinite;
+  animation-delay: calc(var(--i) * -1.7s);
+}
+
+@keyframes photo-float {
+  0%, 100% { transform: translateY(0)    rotate(0deg); }
+  50%      { transform: translateY(-7px) rotate(-.7deg); }
+}
+
+/* 相框：底色是海滩背景里裁出的等比画布，四周留出相纸边 */
+.photo-mat {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 5.4%;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, .34) inset,
+    0 16px 34px rgba(72, 56, 36, .22),
+    0 4px 10px rgba(72, 56, 36, .13);
+  transform-origin: 50% 50%;
+  transition: transform .46s cubic-bezier(.2, .72, .3, 1);
+  will-change: transform;
+}
+
+/* 鼠标移上来：整张照片（含相纸边）放大到两倍，并浮到其它照片之上 */
+@media (hover: hover) and (pointer: fine) {
+  body.on-sea .photo:hover {
+    z-index: 20;
+  }
+
+  body.on-sea .photo:hover .photo-mat {
+    transform: scale(2);
+  }
+}
+
+.photo-mat img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .42);
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* ---------- 照片下方一横排：联系方式贴纸 ---------- */
+.contact-row {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: clamp(74px, 11vh, 112px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 1.5vw, 26px);
+  transform: translateX(-50%);
+  opacity: 0;
+  translate: 0 18px;
+  transition:
+    opacity .9s ease .55s,
+    translate .9s cubic-bezier(.22, .61, .36, 1) .55s;
+}
+
+body.on-sea .contact-row {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.chip {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 0;
+  cursor: inherit;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform .34s cubic-bezier(.2, .72, .3, 1),
+    filter .34s ease;
+}
+
+.chip img {
+  display: block;
+  height: clamp(38px, 4.5vw, 70px);
+  width: auto;
+  -webkit-user-drag: none;
+  user-select: none;
+  /* 背景是碎浪，给贴纸压一层薄影，边缘才不会糊进沙色里 */
+  filter: drop-shadow(0 3px 7px rgba(58, 46, 30, .20));
+}
+
+/* 悬停：轻轻提起，影子跟着长一点 */
+.chip:hover {
+  transform: translateY(-4px) scale(1.06);
+  filter: drop-shadow(0 8px 12px rgba(58, 46, 30, .30));
+}
+
+.chip:active {
+  transform: translateY(0) scale(.96);
+  filter: drop-shadow(0 2px 5px rgba(58, 46, 30, .22));
+  transition-duration: .12s;
+}
+
+.chip:focus-visible {
+  outline: 2px solid rgba(255, 250, 240, .75);
+  outline-offset: 5px;
+  border-radius: 12px;
+}
+
+/* ---------- 左侧消息气泡：点贴纸弹出，向上对齐逐条往下堆 ---------- */
+.msg-stack {
+  position: absolute;
+  z-index: 4;
+  left: clamp(16px, 3.4vw, 62px);
+  top: clamp(62px, 15vh, 150px);
+  width: min(374px, 56vw);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;        /* 空容器不挡鼠标，气泡本身可点 */
+}
+
+.msg {
+  position: relative;
+  max-width: 100%;
+  margin: 0;
+  padding: .6em .82em .44em;
+  border-radius: 12px;
+  border-top-left-radius: 4px;   /* 小圆角朝左，像是从左侧发出来的 */
+  background: rgba(255, 255, 255, .965);
+  color: #2e2a26;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  font-size: clamp(12px, 1vw, 15px);
+  line-height: 1.62;
+  letter-spacing: .012em;
+  word-break: break-word;
+  box-shadow:
+    0 8px 22px rgba(64, 52, 34, .15),
+    0 1px 3px rgba(64, 52, 34, .12);
+  opacity: 0;
+  transform: translateX(-18px) scale(.94);
+  transform-origin: left top;
+  transition:
+    opacity .32s ease,
+    transform .4s cubic-bezier(.2, .9, .3, 1.12),
+    box-shadow .3s ease;
+  pointer-events: auto;
+}
+
+.msg.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.msg.is-out {
+  opacity: 0;
+  transform: translateX(-12px) scale(.95);
+  transition-duration: .46s;
+  transition-timing-function: ease;
+}
+
+/* 复制成功后气泡亮一下边框 */
+.msg.is-copied {
+  box-shadow:
+    0 0 0 1.5px rgba(86, 158, 116, .55),
+    0 8px 22px rgba(64, 52, 34, .15);
+}
+
+.msg-text {
+  margin: 0;
+  padding-right: 20px;   /* 给右下角的复制按钮让出位置 */
+}
+
+.msg-copy {
+  position: absolute;
+  right: 5px;
+  bottom: 3px;
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: rgba(58, 52, 44, .44);
+  cursor: inherit;
+  -webkit-tap-highlight-color: transparent;
+  transition: color .22s ease, background-color .22s ease, transform .18s ease;
+}
+
+.msg-copy:hover {
+  color: rgba(38, 33, 27, .88);
+  background: rgba(120, 108, 92, .13);
+}
+
+.msg-copy:active {
+  transform: scale(.88);
+}
+
+.msg-copy.is-copied {
+  color: #3f8f5f;
+}
+
+.msg-copy svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+/* ---------- 右下角绿色气泡：自己发的消息，右对齐、贴着右下角往上长 ---------- */
+.green-stack {
+  position: absolute;
+  z-index: 4;
+  right: clamp(16px, 3.4vw, 62px);
+  /* 抬到贴纸一排的上方，别压住「微信/电话」那排 */
+  bottom: clamp(140px, 21vh, 200px);
+  width: min(420px, 52vw);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+/* 绿色气泡只换配色和出场方向，其余继承 .msg */
+.msg--green {
+  border-radius: 12px;
+  border-top-right-radius: 4px;   /* 小圆角朝右，像是从右边发出来的 */
+  background: #95ec69;
+  color: #20301a;
+  box-shadow:
+    0 8px 22px rgba(52, 84, 32, .18),
+    0 1px 3px rgba(52, 84, 32, .14);
+  transform: translateX(18px) scale(.94);
+  transform-origin: right top;
+}
+
+.msg--green.is-out {
+  transform: translateX(14px) scale(.95);
+}
+
+/* ===========================================================
+   第三页：万花筒 · 纯白底 + 红/橙心形围边
+   =========================================================== */
+
+.page--kaleido {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  background: #fff;
+  cursor: url("../assets/cursor-cupid.png") 110 2, auto;   /* 丘比特弓：热点在箭头尖 */
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(100%);
+  box-shadow: 0 -26px 64px rgba(18, 14, 10, .22);
+  transition:
+    transform 1.15s cubic-bezier(.22, .61, .36, 1),
+    scale 1.15s cubic-bezier(.22, .61, .36, 1),
+    filter 1.15s cubic-bezier(.22, .61, .36, 1),
+    visibility 0s linear 1.15s;
+}
+
+/* 从下方推上来盖住海滩，海滩在它身后缩小虚化退场 */
+body.on-kaleido .page--kaleido {
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition: transform 1.15s cubic-bezier(.22, .61, .36, 1);
+}
+
+/* 身后的海滩退场（与祭典页的退法一致） */
+body.on-kaleido .page--sea {
+  scale: .95;
+  filter: blur(2.5px) brightness(.98);
+}
+
+/* 按下时换成拉弓的手（热点仍在箭头尖） */
+.page--kaleido.is-clicking {
+  cursor: url("../assets/cursor-cupid-click.png") 105 42, auto;
+}
+
+.page--sea {
+  transition:
+    transform 1.15s cubic-bezier(.22, .61, .36, 1),
+    visibility 0s linear 1.15s,
+    scale 1.15s cubic-bezier(.22, .61, .36, 1),
+    filter 1.15s cubic-bezier(.22, .61, .36, 1);
+}
+
+/* ---------- 心形围边：每颗心都是独立图层，由 kaleido.js 摆位 ---------- */
+.heart-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.heart {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--s, 40px);
+  height: var(--s, 40px);
+  pointer-events: auto;             /* 心形本身可点击（frame 是 none） */
+  cursor: inherit;                  /* 保留页面整体的丘比特光标，不跳成小手 */
+  -webkit-tap-highlight-color: transparent;
+  transform:
+    translate(-50%, -50%)
+    translate(var(--x, 0px), var(--y, 0px))
+    rotate(var(--r, 0deg));
+  opacity: 0;
+  transition:
+    opacity .8s ease,
+    filter .8s ease;
+  transition-delay: calc(var(--i, 0) * 3ms);
+  will-change: transform;
+}
+
+/* 入场后开始轻轻搏动：缩放放在子元素 svg 上（transform 动画，定位不受影响） */
+body.on-kaleido .heart {
+  opacity: 1;
+}
+
+body.on-kaleido .heart svg {
+  animation: heart-beat var(--d, 2.8s) ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -173ms);
+}
+
+@keyframes heart-beat {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.09); }
+}
+
+.heart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 2px 5px rgba(190, 58, 40, .16));
+}
+
+.heart--red svg path    { fill: #e23b3b; }
+.heart--orange svg path { fill: #ff913d; }
+.heart svg path { transition: fill .4s ease; }   /* 红变橙时颜色柔和过渡 */
+
+/* ---------- 散落的照片：红/橙双色边框，原地上下缓缓翕动 ---------- */
+
+/* 版型容器：比例沿用参考图 1080×540（2:1），内部全部按百分比摆位，整体等比缩放。
+   宽度取「视口宽 / 视口高换算」中的较大值再封顶，保证竖屏也不会缩成一排小图 */
+.kaleido-photos {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  width: min(max(96vw, 132vh), 196vh);
+  aspect-ratio: 2 / 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;          /* 不挡住心形排斥与 3D 红心的悬停 */
+}
+
+.kphoto {
+  position: absolute;
+  margin: 0;
+  opacity: 0;
+  transition: opacity .95s ease;
+  will-change: opacity;
+}
+
+/* 入场错开一点，照片一张张浮出来 */
+.kphoto:nth-child(2) { transition-delay: .06s; }
+.kphoto:nth-child(3) { transition-delay: .12s; }
+.kphoto:nth-child(4) { transition-delay: .18s; }
+.kphoto:nth-child(5) { transition-delay: .24s; }
+.kphoto:nth-child(6) { transition-delay: .30s; }
+.kphoto:nth-child(7) { transition-delay: .36s; }
+.kphoto:nth-child(8) { transition-delay: .42s; }
+.kphoto:nth-child(9) { transition-delay: .48s; }
+
+body.on-kaleido .kphoto {
+  opacity: 1;
+}
+
+/* 摆位：对着参考图逐张量出的百分比（left/top 都是左上角） */
+.kphoto--1 { left: 23.8%; top: 11.5%; width: 18%;   }   /* 横版 · 左上 */
+.kphoto--2 { left: 4.6%;  top: 33.7%; width: 13%;   }   /* 竖版 · 左侧 */
+.kphoto--3 { left: 20.4%; top: 51.9%; width: 12%;   }   /* 竖版 · 左下 */
+.kphoto--4 { left: 35.6%; top: 63%;   width: 8%;    }   /* 竖版 · 小张 */
+.kphoto--5 { left: 58.1%; top: 24.1%; width: 8.7%;  }   /* 竖版 · 中上 */
+.kphoto--6 { left: 69.3%; top: 13%;   width: 12.8%; }   /* 横版 · 右上 */
+.kphoto--7 { left: 83.1%; top: 31.1%; width: 11.7%; }   /* 竖版 · 右侧 */
+.kphoto--8 { left: 51.1%; top: 61.1%; width: 18%;   }   /* 横版 · 中下 */
+.kphoto--9 { left: 71.8%; top: 57.8%; width: 8.5%;  }   /* 竖版 · 右下 */
+
+/* 单独一层做翕动，避免和摆位打架 */
+.kphoto-bob {
+  animation: kphoto-bob var(--dur, 8.4s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+  will-change: transform;
+}
+
+@keyframes kphoto-bob {
+  0%, 100% { transform: translateY(-4px); }
+  50%      { transform: translateY(4px); }
+}
+
+/* 边框：外层细红，隔一圈白，内层橙 —— 两张心形的主色都用上 */
+.kphoto-frame {
+  padding: 3px;
+  background: #fff;
+  border: 3px solid #e23b3b;
+  border-radius: 2px;
+  box-shadow:
+    0 12px 26px rgba(150, 46, 28, .16),
+    0 3px 9px rgba(150, 46, 28, .10);
+}
+
+.kphoto-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  box-sizing: border-box;
+  border: 2px solid #ff913d;
+  border-radius: 1px;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* 「摄影作品」手写字：正好落在照片 1/3/4 与中心红心围出来的空档里 */
+.klogo {
+  position: absolute;
+  left: 38.5%;
+  top: 49.2%;
+  width: 9.6%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 1s ease .5s;    /* 照片都浮出来后最后亮相 */
+}
+
+body.on-kaleido .klogo {
+  opacity: 1;
+}
+
+.klogo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: klogo-float 9.4s ease-in-out infinite;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* 比照片的翕动更慢、更轻，像贴纸被风托着 */
+@keyframes klogo-float {
+  0%, 100% { transform: translateY(-3px) scale(1); }
+  50%      { transform: translateY(3px) scale(1.015); }
+}
+
+/* ---------- 右下空档：摄影履历小字 ---------- */
+.knote {
+  position: absolute;
+  left: 83.5%;
+  top: 88%;
+  width: 23%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+  color: #3a322e;
+  opacity: 0;
+  transition: opacity 1s ease .65s;
+}
+
+body.on-kaleido .knote {
+  opacity: 1;
+}
+
+.knote-title {
+  margin: 0;
+  font-size: clamp(11px, 1.02vw, 15px);
+  letter-spacing: .1em;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.knote-title b {
+  font-weight: 600;
+  color: #e23b3b;
+  letter-spacing: .02em;
+}
+
+/* 红橙渐变的短横线，把标题和明细分开 */
+.knote-rule {
+  display: block;
+  width: 36px;
+  height: 2px;
+  margin: .5em auto .6em;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #e23b3b, #ff913d);
+  opacity: .9;
+}
+
+.knote-body {
+  margin: 0;
+  font-size: clamp(9.5px, .78vw, 12px);
+  line-height: 1.9;
+  letter-spacing: .12em;
+  color: #5b504a;
+}
+
+/* ---------- 点击屏幕飞出的小心形（三红两橙，散开后停 5s 再消散） ---------- */
+.puff {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;                    /* 飞过照片和 3D 红心，视觉上更“散” */
+  pointer-events: none;
+}
+
+.puff-spark {
+  display: block;
+  width: var(--s, 24px);
+  height: var(--s, 24px);
+  transform-origin: 50% 50%;
+  animation:
+    puff-pop .34s cubic-bezier(.2, 1.5, .4, 1) both,               /* 出手时先小后大 */
+    puff-die .7s ease-in 5s forwards;                              /* 停 5s，再缩着淡掉 */
+}
+
+/* 飞行层：位移和旋转单独一层，缩放放在内层，两者互不干扰 */
+.puff-fly {
+  display: block;
+  animation: puff-throw var(--fly, 1s) cubic-bezier(.16, .84, .32, 1) both;
+}
+
+.puff-spark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 2px 5px rgba(190, 58, 40, .16));
+}
+
+/* 飞出：中段轻微过冲，落点再收回来，像被甩出去而不是匀速平移 */
+@keyframes puff-throw {
+  0%   { transform: translate(0, 0) rotate(0deg); }
+  62%  { transform: translate(calc(var(--dx, 0px) * 1.07), calc(var(--dy, 0px) * 1.07)) rotate(calc(var(--rot, 0deg) * 1.2)); }
+  100% { transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--rot, 0deg)); }
+}
+
+@keyframes puff-pop {
+  0%   { scale: .35; }
+  100% { scale: 1; }
+}
+
+@keyframes puff-die {
+  0%   { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: .28; }
+}
+
+/* ---------- 屏幕正中心的 3D 红心 ----------
+   画布约为鼠标光标的两倍大（112px → 224px），带一点呼吸余量 */
+.heart3d {
+  position: absolute;
+  z-index: 2;                                  /* 压在散落的照片之上 */
+  left: 50%;
+  top: 50%;
+  width: clamp(190px, 15vw, 240px);
+  height: clamp(190px, 15vw, 240px);
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/* 竖屏：2:1 的横向版型会把照片压成一条，改成按视口铺开，
+   照片围在中间 3D 红心的四周，四角留白但互不重叠 */
+@media (max-aspect-ratio: 1 / 1) {
+  .kaleido-photos {
+    inset: 0;
+    left: 0;
+    top: 0;
+    width: auto;
+    height: auto;
+    aspect-ratio: auto;
+    transform: none;
+  }
+  .kphoto--1 { left: 2vw;  top: 26vh; width: 30vw; }
+  .kphoto--2 { left: 72vw; top: 4vh;  width: 26vw; }
+  .kphoto--3 { left: 2vw;  top: 50vh; width: 26vw; }
+  .kphoto--4 { left: 2vw;  top: 76vh; width: 22vw; }
+  .kphoto--5 { left: 2vw;  top: 4vh;  width: 28vw; }
+  .kphoto--6 { left: 40vw; top: 19vh; width: 32vw; }
+  .kphoto--7 { left: 72vw; top: 30vh; width: 26vw; }
+  .kphoto--8 { left: 30vw; top: 66vh; width: 38vw; }
+  .kphoto--9 { left: 74vw; top: 56vh; width: 22vw; }
+  /* 竖屏空档在版型下方，logo 跟着挪到中下部 */
+  .klogo { left: 42vw; top: 87vh; width: 19vw; }
+  /* 履历小字排在 logo 右侧，整块收在视口内、避开底部心形带 */
+  .knote { left: 74vw; top: 89vh; width: 42vw; }
+  .knote-title { font-size: 8.4px; letter-spacing: .02em; white-space: normal; }
+  .knote-body { font-size: 8px; line-height: 1.7; letter-spacing: .02em; }
+  .knote-rule { width: 22px; margin: .35em auto .4em; }
+}
+
+/* 万花筒页的返回提示：压在心形框内侧，白底上把胶囊做实在一点 */
+.page--kaleido .sea-hint--top {
+  top: clamp(78px, 11vh, 116px);
+  background: rgba(32, 26, 22, .82);
+  border-color: rgba(255, 255, 255, .3);
+  box-shadow: 0 4px 18px rgba(60, 48, 36, .16);
+}
+
+/* 提示胶囊：顶部「返回祭典」与底部「打开万花筒」共用一套材质 */
+.sea-hint {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  padding: .36em 1em;
+  transform: translateX(-50%);
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+  font-size: clamp(10px, .82vw, 12px);
+  letter-spacing: .3em;
+  white-space: nowrap;
+  color: rgba(255, 250, 240, .95);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .35);
+  border-radius: 999px;
+  background: rgba(30, 42, 38, .40);
+  border: 1px solid rgba(255, 255, 255, .24);
+  backdrop-filter: blur(7px) saturate(1.05);
+  -webkit-backdrop-filter: blur(7px) saturate(1.05);
+  box-shadow: 0 3px 18px rgba(40, 50, 44, .18);
+  pointer-events: none;
+  animation: sea-hint-breathe 3.4s ease-in-out infinite;
+}
+
+/* 贴着画面上边缘：返回祭典 */
+.sea-hint--top {
+  top: clamp(16px, 3.4vh, 36px);
+}
+
+/* 贴着画面下边缘：进入万花筒 */
+.sea-hint--bottom {
+  bottom: clamp(14px, 2.6vh, 26px);
+  animation-delay: -1.7s;      /* 与顶部错开半拍，两者不会同步闪 */
+}
+
+.sea-arrow {
+  display: inline-block;
+  font-size: .95em;
+  animation: sea-arrow-bob 1.9s ease-in-out infinite;
+}
+
+/* 底部箭头朝下，波动方向跟着反过来 */
+.sea-arrow--down {
+  animation: sea-arrow-bob-down 1.9s ease-in-out infinite;
+}
+
+.sea-hint.is-active {
+  animation: none;
+  opacity: 1;
+  background: rgba(30, 42, 38, .58);
+  box-shadow: 0 0 22px rgba(255, 246, 224, .55);
+}
+
+@keyframes sea-hint-breathe {
+  0%, 100% { opacity: .76; transform: translateX(-50%) translateY(2px) scale(.98); }
+  50%      { opacity: 1;   transform: translateX(-50%) translateY(-2px) scale(1.02); }
+}
+
+@keyframes sea-arrow-bob {
+  0%, 100% { transform: translateY(2px);  opacity: .55; }
+  50%      { transform: translateY(-3px); opacity: 1; }
+}
+
+@keyframes sea-arrow-bob-down {
+  0%, 100% { transform: translateY(-2px); opacity: .55; }
+  50%      { transform: translateY(3px);  opacity: 1; }
+}
+
+/* ---------- 小屏适配 ---------- */
+
+@media (max-width: 640px) {
+  .title { top: 30vh; }
+  .title img { width: 82vw; }
+  .hint { letter-spacing: .16em; }
+  /* 竖屏版型容器太窄，整体放大，保持照片可辨 */
+  .sea-gallery { --gs: 1.6; }
+  /* 小屏上四个贴纸要挤进一行 */
+  .contact-row { bottom: 56px; gap: 6px; }
+  .chip img { height: clamp(26px, 8vw, 34px); }
+  /* 气泡在竖屏上靠边、窄一点，别把照片全挡住 */
+  .msg-stack {
+    left: 12px;
+    top: clamp(56px, 11vh, 118px);
+    width: min(340px, 78vw);
+    gap: 11px;
+  }
+  .msg { font-size: clamp(9.5px, 2.6vw, 11px); line-height: 1.6; padding: .62em .78em .46em; border-radius: 9px; border-top-left-radius: 4px; }
+  .msg--green { border-radius: 9px; border-top-right-radius: 4px; }
+  .msg-text { padding-right: 30px; }
+  .msg-copy { width: 15px; height: 15px; right: 4px; bottom: 3px; }
+  .msg-copy svg { width: 9px; height: 9px; }
+  /* 绿色气泡换到右下角，同样要避开贴纸一排 */
+  .green-stack {
+    right: 12px;
+    bottom: 118px;
+    width: min(320px, 76vw);
+    gap: 7px;
+  }
+}
+
+/* ===========================================================
+   第四页：商业经历 · 纸质档案版式
+   =========================================================== */
+
+.page--biz {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #f7f3ea;
+  color: #2b2320;
+  cursor: url("../assets/cursor-pill.png") 49 63, auto;   /* 盖着盖子的药瓶（倾斜 45°）：热点在瓶身标签中心 */
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(100%);
+  box-shadow: 0 -26px 64px rgba(18, 14, 10, .22);
+  transition:
+    transform 1.15s cubic-bezier(.22, .61, .36, 1),
+    visibility 0s linear 1.15s;
+}
+
+body.on-biz .page--biz {
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition: transform 1.15s cubic-bezier(.22, .61, .36, 1);
+}
+
+/* 按下时换成开盖的药瓶（瓶盖滚到右边、胶囊散出来） */
+.page--biz.is-clicking {
+  cursor: url("../assets/cursor-pill-click.png") 43 54, auto;
+}
+
+/* 身后的万花筒缩小虚化退场 */
+body.on-biz .page--kaleido {
+  scale: .95;
+  filter: blur(2.5px) saturate(.92);
+}
+
+/* ---------- 点击掉落的药片 ----------
+   图层夹在纸纹与正文之间：z-index 0 < .biz-wrap 的 1，
+   所以药片会从标题、表格后面穿过、堆在页面底部 */
+.pill-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  max-width: none;
+  opacity: 0;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 7px 12px rgba(76, 52, 32, .16));
+  transition: opacity .18s ease;
+}
+
+.pill.is-in { opacity: 1; }
+
+.pill.is-out {
+  opacity: 0;
+  transition: opacity .32s ease;
+}
+
+/* 纸面：极淡方格 + 两团暖色晕染，只当底纹，不抢内容 */
+.biz-paper {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(90% 70% at 12% -10%, rgba(226, 59, 59, .07), transparent 58%),
+    radial-gradient(80% 70% at 100% 108%, rgba(255, 145, 61, .09), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(43, 35, 32, .03) 0 1px, transparent 1px 34px),
+    repeating-linear-gradient(90deg, rgba(43, 35, 32, .03) 0 1px, transparent 1px 34px);
+}
+
+.biz-wrap {
+  position: relative;
+  z-index: 1;
+  min-height: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: clamp(58px, 7.4vh, 92px) clamp(20px, 4.6vw, 64px) clamp(52px, 7vh, 84px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(14px, 2.4vh, 30px);
+}
+
+/* ---------- 页眉 ---------- */
+.biz-head {
+  position: relative;
+  padding-bottom: clamp(10px, 1.5vh, 18px);
+  border-bottom: 1px solid #e6dbcb;
+}
+
+.biz-head::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 72px;
+  height: 2px;
+  background: linear-gradient(90deg, #e23b3b, #ff913d);
+}
+
+.biz-kicker {
+  margin: 0 0 .7em;
+  font-size: 9.5px;
+  letter-spacing: .34em;
+  color: #c0392b;
+}
+
+.biz-title {
+  margin: 0 0 .35em;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+  font-size: clamp(28px, 3.2vw, 44px);
+  font-weight: 500;
+  letter-spacing: .14em;
+  line-height: 1.15;
+}
+
+.biz-lead {
+  margin: 0;
+  font-size: clamp(10.5px, .9vw, 13px);
+  letter-spacing: .07em;
+  color: #7d6d61;
+}
+
+/* ---------- 主体两栏 ---------- */
+.biz-body {
+  display: grid;
+  grid-template-columns: minmax(132px, 164px) minmax(0, 1fr);
+  gap: clamp(18px, 3vw, 46px);
+  align-items: start;
+}
+
+/* 左上：证件照小卡 + 姓名 */
+.biz-id-photo {
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #e2d5c3;
+  box-shadow: 0 12px 26px rgba(96, 72, 48, .12);
+}
+
+.biz-id-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.biz-name {
+  margin: 12px 0 2px;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+  font-size: clamp(15px, 1.3vw, 19px);
+  letter-spacing: .16em;
+}
+
+.biz-en {
+  margin: 0;
+  font-size: 8px;
+  letter-spacing: .3em;
+  color: #a3948a;
+}
+
+.biz-role {
+  margin: 8px 0 0;
+  font-size: 9.5px;
+  line-height: 1.8;
+  letter-spacing: .1em;
+  color: #6d5f55;
+}
+
+.biz-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.biz-tags li {
+  padding: 2px 7px;
+  font-size: 8.5px;
+  letter-spacing: .1em;
+  color: #bb3a2c;
+  border: 1px solid rgba(226, 59, 59, .38);
+  border-radius: 999px;
+}
+
+/* 左下：品牌/品类/渠道/系统，用细线小表把左栏撑起来 */
+.biz-meta {
+  margin: 18px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #e6dbcb;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.biz-meta > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.biz-meta dt {
+  flex: 0 0 30px;
+  font-size: 8px;
+  letter-spacing: .22em;
+  color: #a99a8c;
+}
+
+.biz-meta dd {
+  margin: 0;
+  font-size: 9.5px;
+  line-height: 1.5;
+  letter-spacing: .07em;
+  color: #5d5046;
+}
+
+/* 右栏 */
+.biz-main {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 1.9vh, 22px);
+  min-width: 0;
+}
+
+/* 关键数字：三格，用 1px 缝当分隔线 */
+.biz-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: #e4d8c7;
+  border-top: 1px solid #e4d8c7;
+  border-bottom: 1px solid #e4d8c7;
+}
+
+.biz-kpis li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: clamp(7px, 1.3vh, 14px) clamp(8px, 1vw, 18px);
+  background: #f7f3ea;
+}
+
+.biz-kpis b {
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+  font-size: clamp(21px, 2.3vw, 33px);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.biz-kpis b i {
+  font-style: normal;
+  font-size: .52em;
+  color: #c0392b;
+  letter-spacing: 0;
+  margin-left: 1px;
+}
+
+.biz-kpis span {
+  font-size: 9px;
+  letter-spacing: .16em;
+  color: #8d7e71;
+}
+
+/* ---------- 职责拆解表 ---------- */
+.biz-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: clamp(9.5px, .82vw, 12.5px);
+}
+
+.biz-table caption {
+  caption-side: top;
+  padding-bottom: 6px;
+  text-align: left;
+  font-size: 9px;
+  letter-spacing: .28em;
+  color: #a2917f;
+}
+
+.biz-table th,
+.biz-table td {
+  padding: clamp(4px, .8vh, 9px) 8px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.biz-table thead th {
+  font-weight: 400;
+  font-size: 8.5px;
+  letter-spacing: .18em;
+  color: #a2917f;
+  border-bottom: 1px solid #d9cab4;
+}
+
+.biz-table tbody tr {
+  border-bottom: 1px solid #ebe1d0;
+}
+
+.biz-table tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.biz-table tbody th {
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+  font-size: clamp(10.5px, .95vw, 14px);
+  font-weight: 500;
+  letter-spacing: .08em;
+}
+
+.biz-table tbody td {
+  line-height: 1.55;
+  color: #5d5046;
+}
+
+.biz-table tbody td:nth-child(3) {
+  font-size: .92em;
+  color: #94857a;
+}
+
+/* 竖向细线把「表」的感觉立起来，中间的大留白才不显空 */
+.biz-table thead th:nth-child(3),
+.biz-table tbody td:nth-child(3),
+.biz-table thead th:nth-child(4),
+.biz-table tbody td:nth-child(4) {
+  padding-left: clamp(11px, 1.1vw, 18px);
+  border-left: 1px solid #eee4d4;
+}
+
+/* 列宽：用 colgroup 定死，否则 fixed 布局会把后面三列平分成一样宽 */
+.biz-table .c-cat { width: 108px; }
+.biz-table .c-to  { width: 104px; }
+.biz-table .c-bar { width: 118px; }
+
+/* 条形：宽度＝投入强度，进页时一条条长出来 */
+.biz-table .bar-track {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: #ece1d0;
+  overflow: hidden;
+}
+
+.biz-table .bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e23b3b, #ff913d);
+  transition: width 1.05s cubic-bezier(.22, .72, .3, 1);
+}
+
+body.on-biz .biz-table .bar i {
+  width: calc(var(--v, .6) * 100%);
+}
+
+.biz-table tbody tr:nth-child(1) .bar i { transition-delay: .38s; }
+.biz-table tbody tr:nth-child(2) .bar i { transition-delay: .44s; }
+.biz-table tbody tr:nth-child(3) .bar i { transition-delay: .50s; }
+.biz-table tbody tr:nth-child(4) .bar i { transition-delay: .56s; }
+.biz-table tbody tr:nth-child(5) .bar i { transition-delay: .62s; }
+.biz-table tbody tr:nth-child(6) .bar i { transition-delay: .68s; }
+
+/* ---------- 销售额标尺 ---------- */
+.biz-sales {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.biz-sales-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.biz-sales-head p {
+  margin: 0;
+  font-size: 9.5px;
+  letter-spacing: .18em;
+  color: #8d7e71;
+}
+
+.biz-sales-head b {
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+  font-size: clamp(18px, 1.9vw, 27px);
+  font-weight: 500;
+  color: #c0392b;
+  line-height: 1;
+}
+
+.biz-sales-head b span {
+  font-size: .55em;
+  margin-left: 2px;
+}
+
+.biz-sales-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: #ebdfcd;
+}
+
+.biz-sales-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--v, .5) * 100%);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e23b3b, #ff913d);
+  transform-origin: left center;
+  scale: 0 1;
+  transition: scale 1.2s cubic-bezier(.22, .72, .3, 1) .5s;
+}
+
+body.on-biz .biz-sales-fill {
+  scale: 1 1;
+}
+
+/* 50w 处的刻线，标出落点 */
+.biz-sales-track::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--v, .5) * 100%);
+  top: -4px;
+  bottom: -4px;
+  width: 1px;
+  background: rgba(192, 57, 43, .55);
+}
+
+.biz-sales-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 8px;
+  letter-spacing: .12em;
+  color: #a99a8c;
+}
+
+.biz-note {
+  margin: 0;
+  max-width: 64ch;
+  font-size: clamp(9px, .78vw, 11px);
+  line-height: 1.85;
+  letter-spacing: .06em;
+  color: #8d7e71;
+}
+
+/* 进页时逐块浮起 */
+.biz-head > *,
+.biz-id,
+.biz-kpis,
+.biz-table,
+.biz-sales,
+.biz-note {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity .85s ease,
+    transform .85s cubic-bezier(.2, .7, .3, 1);
+}
+
+body.on-biz .biz-head > *,
+body.on-biz .biz-id,
+body.on-biz .biz-kpis,
+body.on-biz .biz-table,
+body.on-biz .biz-sales,
+body.on-biz .biz-note {
+  opacity: 1;
+  transform: none;
+}
+
+body.on-biz .biz-kicker      { transition-delay: .12s; }
+body.on-biz .biz-title       { transition-delay: .18s; }
+body.on-biz .biz-lead        { transition-delay: .24s; }
+body.on-biz .biz-id          { transition-delay: .30s; }
+body.on-biz .biz-kpis        { transition-delay: .34s; }
+body.on-biz .biz-table       { transition-delay: .40s; }
+body.on-biz .biz-sales       { transition-delay: .52s; }
+body.on-biz .biz-note        { transition-delay: .60s; }
+
+/* 万花筒页底部的「进入商业经历」提示：压在照片与心形带之间 */
+.page--kaleido .sea-hint--biz {
+  bottom: clamp(60px, 8.2vh, 98px);
+  z-index: 4;
+}
+
+/* ---------- 窄屏：单栏堆叠 ---------- */
+@media (max-width: 820px) {
+  .biz-wrap {
+    justify-content: flex-start;
+    gap: 13px;
+    /* 底部多留一截：让「滚动 · 我的兴趣」提示浮在空白里，不压住销售额的轴标签 */
+    padding: 58px 18px 66px;
+  }
+
+  .biz-title { font-size: 27px; }
+  .biz-lead { font-size: 10.5px; line-height: 1.7; }
+
+  .biz-body {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .biz-id {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 4px 12px;
+  }
+
+  .biz-id-photo { width: 84px; flex: 0 0 auto; }
+  .biz-name { margin: 0; font-size: 15px; }
+  .biz-en { width: 100%; }
+  .biz-role { width: 100%; margin-top: 2px; }
+  .biz-tags { width: 100%; margin-top: 2px; }
+
+  .biz-kpis { grid-template-columns: repeat(2, 1fr); }
+  .biz-kpis b { font-size: 22px; }
+
+  .biz-table { font-size: 9.5px; }
+  .biz-table thead th { font-size: 8px; letter-spacing: .1em; }
+  .biz-table tbody th { width: 68px; font-size: 10px; letter-spacing: .02em; }
+  .biz-table th, .biz-table td { padding: 5px 4px; }
+
+  /* 窄屏保留四列：把「对接方」压窄，不用 display:none（会把列宽映射打乱，条形会归零） */
+  .biz-table thead th:nth-child(3),
+  .biz-table tbody td:nth-child(3) { font-size: 8px; }
+
+  .biz-table .c-cat { width: 66px; }
+  .biz-table .c-to { width: 58px; }
+  .biz-table .c-bar { width: 58px; }
+
+  .biz-note { display: none; }
+  .biz-meta { display: none; }
+}
+
+/* 竖屏底部没有空档：提示贴着最下沿，压在心形带上（必须放在 .page--kaleido .sea-hint--biz 之后） */
+@media (max-aspect-ratio: 1 / 1) {
+  .page--kaleido .sea-hint--biz {
+    bottom: 2px;
+    padding: .3em .8em;
+    font-size: 9px;
+  }
+}
+
+/* ================= 背景音乐开关 =================
+   只在万花筒 / 商业页出现：左下角一枚玻璃圆钮，
+   播放时三根竖条起伏，静音时压平并划一道斜杠。 */
+.music-btn {
+  position: fixed;
+  left: clamp(12px, 1.5vw, 26px);
+  bottom: clamp(12px, 2vh, 24px);
+  z-index: 40;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .26);
+  background: rgba(34, 27, 22, .60);
+  box-shadow: 0 4px 16px rgba(50, 38, 28, .22);
+  backdrop-filter: blur(8px) saturate(1.1);
+  -webkit-backdrop-filter: blur(8px) saturate(1.1);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(6px) scale(.92);
+  transition: opacity .45s ease, transform .45s ease, background .3s ease, box-shadow .3s ease;
+}
+
+body.on-kaleido .music-btn,
+body.on-biz .music-btn {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.music-btn:hover {
+  background: rgba(34, 27, 22, .78);
+  box-shadow: 0 6px 22px rgba(50, 38, 28, .3);
+}
+
+.music-btn:active { transform: scale(.94); }
+
+.music-btn:focus-visible {
+  outline: 2px solid rgba(232, 81, 74, .85);
+  outline-offset: 3px;
+}
+
+/* 三根竖条 */
+.mb-bars {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+}
+
+.mb-bars i {
+  display: block;
+  width: 2.5px;
+  height: 13px;
+  border-radius: 2px;
+  background: #fff6ea;
+  transform-origin: center;
+  animation: mb-bar 1.15s ease-in-out infinite;
+}
+
+.mb-bars i:nth-child(1) { animation-delay: -.42s; height: 9px; }
+.mb-bars i:nth-child(2) { animation-delay: -.18s; height: 14px; }
+.mb-bars i:nth-child(3) { animation-delay: -.66s; height: 11px; }
+
+@keyframes mb-bar {
+  0%, 100% { transform: scaleY(.32); opacity: .62; }
+  50%      { transform: scaleY(1);   opacity: 1; }
+}
+
+/* 静音：竖条停住压平，斜杠划过 */
+.music-btn.is-off .mb-bars i {
+  animation: none;
+  transform: scaleY(.3);
+  opacity: .5;
+}
+
+.music-btn.is-off::after {
+  content: "";
+  position: absolute;
+  width: 19px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: #fff6ea;
+  transform: rotate(-45deg);
+  opacity: .85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-bars i { animation: none; }
+}
+
+/* 竖屏：按钮贴左下，别压住「进入商业经历」提示 */
+@media (max-aspect-ratio: 1 / 1) {
+  .music-btn {
+    width: 32px;
+    height: 32px;
+    left: 8px;
+    bottom: 7px;
+  }
+  .mb-bars i { width: 2px; }
+  .mb-bars i:nth-child(2) { height: 12px; }
+}
+
+/* 自动播放被拦下：按钮呼吸一圈，暗示"点我开声" */
+.music-btn.is-waiting {
+  animation: mb-wait 1.9s ease-out infinite;
+}
+
+@keyframes mb-wait {
+  0%   { box-shadow: 0 4px 16px rgba(50, 38, 28, .22), 0 0 0 0 rgba(232, 81, 74, .55); }
+  70%  { box-shadow: 0 4px 16px rgba(50, 38, 28, .22), 0 0 0 10px rgba(232, 81, 74, 0); }
+  100% { box-shadow: 0 4px 16px rgba(50, 38, 28, .22), 0 0 0 0 rgba(232, 81, 74, 0); }
+}
+
+/* ================= 第五页：我的兴趣 =================
+   整屏只放一段雨夜影像，循环播放；不写任何正文。
+   视频本身无音轨，音乐沿用上一页正在放的那首，故不会断。 */
+.page--interest {
+  position: fixed;
+  inset: 0;
+  z-index: 32;
+  overflow: hidden;
+  background: #070a12;
+  color: #f6f1e7;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(100%);
+  box-shadow: 0 -26px 64px rgba(8, 10, 18, .34);
+  transition:
+    transform 1.15s cubic-bezier(.22, .61, .36, 1),
+    visibility 0s linear 1.15s;
+}
+
+body.on-interest .page--interest {
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition: transform 1.15s cubic-bezier(.22, .61, .36, 1);
+}
+
+/* 身后的商业页缩小退场 */
+body.on-interest .page--biz {
+  scale: .95;
+  filter: blur(2.5px) brightness(.96);
+}
+
+body.on-interest .music-btn {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.int-video {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 56%;
+  /* 略微放大，避免某些浏览器把 1px 边缘露出来 */
+  transform: scale(1.02);
+}
+
+/* 只压上下两头：顶部让提示读得清，底部给控件留一点底，中间完全通透 */
+.int-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg,
+      rgba(6, 9, 16, .46) 0%,
+      rgba(6, 9, 16, 0) 20%,
+      rgba(6, 9, 16, 0) 82%,
+      rgba(6, 9, 16, .34) 100%);
+}
+
+/* 极轻的颗粒，让数码画面靠近胶片 */
+.int-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: .055;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* 顶部提示：雨夜画面上用深色胶囊 */
+.page--interest .sea-hint--top {
+  top: clamp(14px, 2.8vh, 30px);
+  background: rgba(10, 14, 24, .45);
+}
+
+/* 商业页底部：滚到底才浮出来的「继续往下」提示 */
+.interest-hint {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(14px, 2.4vh, 24px);
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  /* .sea-hint 自带呼吸动画，会把 opacity 一直拉回 1；这里必须先关掉 */
+  animation: none;
+  transition: opacity .5s ease;
+}
+
+.int-hint-on .interest-hint {
+  opacity: .92;
+  animation: sea-hint-breathe 3.4s ease-in-out infinite;
+}
+
+@media (max-aspect-ratio: 1 / 1) {
+  .interest-hint { font-size: 9px; bottom: 8px; }
+}
+
+/* ================= 第五页：倾斜的影像习作 + 右侧自述 ================= */
+.int-love {
+  position: absolute;
+  left: 28vh;
+  top: 27vh;
+  z-index: 4;
+  width: 21vh;
+  margin: 0;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity .9s ease .3s, transform .62s cubic-bezier(.2, .7, .25, 1);
+}
+
+body.on-interest .int-love { opacity: 1; }
+
+.int-love:focus { outline: none; }
+
+/* 展开时整组往右下让一点，别顶到画面上沿 */
+.int-love:focus-visible,
+.int-love.is-on {
+  z-index: 6;                      /* 展开时浮到文本框之上，免得被切边 */
+  transform: translate(-50%, -50%) translateY(8vh);
+}
+
+.int-love:focus-visible .int-love-img {
+  outline: 1.5px solid rgba(255, 255, 255, .7);
+  outline-offset: 6px;
+}
+
+.int-love-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 1px;
+  border: 4px solid rgba(255, 255, 255, .94);
+  filter: brightness(1.14) saturate(1.03);
+  box-shadow:
+    0 18px 44px rgba(3, 5, 10, .55),
+    0 2px 6px rgba(3, 5, 10, .4);
+  transform: rotate(60deg) scale(1);
+  transform-origin: 50% 50%;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  transition:
+    transform .66s cubic-bezier(.18, .72, .24, 1),
+    box-shadow .6s ease,
+    filter .6s ease;
+}
+
+/* 归正并放大到约半屏高 */
+.int-love:focus-visible .int-love-img,
+.int-love.is-on .int-love-img {
+  transform: rotate(0deg) scale(1.25);
+  filter: brightness(1.06) saturate(1.04);
+  box-shadow:
+    0 34px 78px rgba(3, 5, 10, .62),
+    0 0 0 1px rgba(255, 255, 255, .18);
+}
+
+/* ---------- 右侧白色半透明文本框 ---------- */
+.int-quote {
+  position: absolute;
+  /* 再往左压一点：左上角搭在倾斜照片的右下边上 */
+  left: 39.5vh;
+  right: auto;
+  top: 41vh;
+  z-index: 5;
+  pointer-events: none;      /* 压住照片的那一角不挡悬停 */
+  width: min(552px, 40vw);
+  margin: 0;
+  padding: 42px 42px 39px;
+  border-radius: 1px;
+  border: 0;
+  /* 牛皮纸纹理铺满整块，四边保留纸的毛边 */
+  background: #d9bd93 url("../assets/photos/interest/paper.webp") 50% 50% / 100% 100% no-repeat;
+  box-shadow:
+    0 20px 46px rgba(3, 6, 12, .42),
+    0 2px 6px rgba(3, 6, 12, .28);
+  /* 纸面比画面亮，压一点点亮度免得跳出来 */
+  filter: brightness(.97);
+  opacity: 0;
+  transform: translateY(calc(-50% + 14px));
+  transition:
+    opacity .95s ease .46s,
+    transform .95s cubic-bezier(.22, .61, .36, 1) .46s;
+}
+
+body.on-interest .int-quote {
+  opacity: 1;
+  transform: translateY(-50%);
+}
+
+.int-quote p {
+  margin: 0;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Heiti SC",
+               "Source Han Sans SC", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  font-size: clamp(18.5px, 1.53vw, 21.5px);
+  line-height: 2.02;
+  letter-spacing: .05em;
+  font-weight: 400;
+  color: #43301c;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .22);
+}
+
+/* ---------- 中屏：文本框收窄 ---------- */
+@media (max-width: 1100px) and (min-aspect-ratio: 1 / 1) {
+  .int-quote {
+    width: 440px;
+    padding: 34px 34px 31px;
+  }
+  .int-quote p { font-size: 17.5px; line-height: 2; }
+}
+
+/* ---------- 竖屏：图片转小角度放上半区，文本框落到下方 ---------- */
+@media (max-aspect-ratio: 1 / 1) {
+  .int-love {
+    left: 32vw;
+    top: 23vh;
+    width: 30vw;
+  }
+
+  .int-love-img { transform: rotate(30deg) scale(1); }
+
+  /* 点开后归正、居中放大，压在背景上；自述同时退到背后 */
+  .int-love:focus-visible,
+  .int-love.is-on {
+    left: 50%;
+    top: 32vh;
+    transform: translate(-50%, -50%);
+  }
+
+  .int-love:focus-visible .int-love-img,
+  .int-love.is-on .int-love-img {
+    transform: rotate(0deg) scale(2.02);
+  }
+
+  .int-quote {
+    left: 6vw;
+    right: 6vw;
+    top: auto;
+    bottom: 9vh;
+    width: auto;
+    padding: 28px 26px 25px;
+    transform: translateY(14px);
+    transition: opacity .5s ease, transform .5s ease;
+  }
+
+  body.on-interest .int-quote { transform: translateY(0); }
+
+  .int-quote p {
+    font-size: 17px;
+    line-height: 1.85;
+    letter-spacing: .03em;
+  }
+
+  /* 图片展开时让文字淡下去，不抢视线 */
+  .int-love.is-on ~ .int-quote { opacity: .22; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .int-love,
+  .int-love-img,
+  .int-quote { transition-duration: .01ms; }
+}
+
+/* ---------- 有鼠标的设备才启用悬停展开 ----------
+   触屏上 :hover 会「粘住」并把图挪走，导致点击落空，所以单独隔离。 */
+@media (hover: hover) and (pointer: fine) {
+  .int-love:hover {
+    z-index: 6;
+    transform: translate(-50%, -50%) translateY(8vh);
+  }
+
+  .int-love:hover .int-love-img {
+    transform: rotate(0deg) scale(1.25);
+    filter: brightness(1.06) saturate(1.04);
+    box-shadow:
+      0 34px 78px rgba(3, 5, 10, .62),
+      0 0 0 1px rgba(255, 255, 255, .18);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (max-aspect-ratio: 1 / 1) {
+  .int-love:hover {
+    left: 50%;
+    top: 32vh;
+    transform: translate(-50%, -50%);
+  }
+
+  .int-love:hover .int-love-img {
+    transform: rotate(0deg) scale(2.02);
+  }
+
+  .int-love:hover ~ .int-quote { opacity: .22; }
+}
+
+/* ================= 第五页下半：同一本书的三种形态 =================
+   左是第二张牛皮纸，右是一本书压着两张电影海报，
+   三张等高等高、互相遮住大半，只留各自一条竖边。 */
+.int-quote--2 {
+  /* 不再与上面那张对齐：整体右移，
+     右缘落在叠图左缘往里一点，于是右上角正好搭在照片堆上。
+     叠图总宽约为 --sh 的 1.33 倍（书宽 + 两处露边）。 */
+  left: auto;
+  right: calc(clamp(42px, 5vw, 88px) + var(--sh) * 1.33 - 3.4vh);
+  top: 70vh;
+  transition-delay: .98s;
+}
+
+.int-quote--2 p {
+  font-size: clamp(16px, 1.24vw, 18px);
+  line-height: 1.96;
+  letter-spacing: .04em;
+}
+
+/* ---------- 右侧：叠放的三张 ---------- */
+.page--interest { --sh: 33vh; }
+
+.int-stack {
+  position: absolute;
+  right: clamp(42px, 5vw, 88px);
+  top: 56vh;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  padding: 0;
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity .95s ease 1.12s,
+    transform .95s cubic-bezier(.22, .61, .36, 1) 1.12s;
+}
+
+body.on-interest .int-stack {
+  opacity: 1;
+  transform: none;
+}
+
+.int-stack-img {
+  display: block;
+  height: var(--sh);
+  width: auto;
+  border: 3px solid #fbf7ee;
+  border-radius: 1px;
+  background: #f2ece0;
+  box-shadow:
+    0 16px 38px rgba(3, 5, 10, .55),
+    0 2px 6px rgba(3, 5, 10, .38);
+  transform-origin: 50% 100%;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: transform .5s cubic-bezier(.2, .7, .25, 1), box-shadow .5s ease;
+}
+
+/* 只露出左侧一条窄边：按各张实际宽度算负边距，
+   露出的宽度始终约为高度的 0.28 / 0.24 */
+.int-stack-img:nth-child(1) {
+  z-index: 1;
+  margin-left: 0;
+  transform: rotate(-2.6deg);
+}
+
+.int-stack-img:nth-child(2) {
+  z-index: 2;
+  margin-left: calc(var(--sh) * -0.527);
+  transform: rotate(-.8deg);
+}
+
+.int-stack-img:nth-child(3) {
+  z-index: 3;
+  margin-left: calc(var(--sh) * -0.408);
+  transform: rotate(1.6deg);
+}
+
+.int-stack:hover .int-stack-img {
+  box-shadow:
+    0 22px 50px rgba(3, 5, 10, .6),
+    0 0 0 1px rgba(255, 255, 255, .2);
+}
+
+/* ---------- 点击落字：每次按下就在光标边浮起一句小字 ----------
+   --hue / --sat / --lit / --rot 由 js 随机写进来，
+   颜色、角度、时长每次都不一样，所以同屏看过去像散落的手写便签。 */
+.click-word {
+  position: fixed;
+  z-index: 36;
+  left: 0;
+  top: 0;
+  margin: 0;
+  font-family: "Heiti SC", SimHei, "Microsoft YaHei", "PingFang SC",
+    "Hiragino Sans GB", "Source Han Sans SC", sans-serif;
+  font-weight: 600;
+  font-size: clamp(13px, 1.06vw, 17px);
+  line-height: 1.32;
+  letter-spacing: .05em;
+  white-space: nowrap;
+  color: hsl(var(--hue, 40) var(--sat, 70%) var(--lit, 66%));
+  /* 背景是明暗不定的影像：先勾一圈暗边保证浅底可读，
+     再补一层外晕，压在深色夜景上也不会糊进去 */
+  text-shadow:
+    0 0 1px rgba(0, 0, 0, .9),
+    0 0 2px rgba(0, 0, 0, .55),
+    0 1px 4px rgba(2, 4, 10, .75),
+    0 0 14px rgba(2, 4, 10, .5);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: clickWord 2.8s cubic-bezier(.2, .7, .3, 1) both;
+}
+
+@keyframes clickWord {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.86) rotate(var(--rot, 0deg));
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(var(--rot, 0deg));
+  }
+  66% {
+    opacity: .96;
+    transform: translate(-50%, calc(-50% - 24px)) scale(1.01) rotate(var(--rot, 0deg));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% - 44px)) scale(1.03) rotate(var(--rot, 0deg));
+  }
+}
+
+@media (max-aspect-ratio: 1 / 1) {
+  .click-word {
+    font-size: 13px;
+    max-width: 70vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .click-word {
+    animation-name: clickWordFade;
+  }
+
+  @keyframes clickWordFade {
+    0% { opacity: 0; }
+    20% { opacity: 1; }
+    75% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+}
+
+/* 中屏（笔记本横屏）：纸张收窄，叠图跟着收 */
+@media (max-width: 1240px) and (min-aspect-ratio: 1 / 1) {
+  .int-quote--2 { width: min(480px, 40vw); padding: 30px 32px 29px; }
+  .int-quote--2 p { font-size: 16.5px; line-height: 1.94; }
+  .page--interest { --sh: 28vh; }
+}
+
+/* ---------- 竖屏：整页重排成四段，从上往下读 ---------- */
+@media (max-aspect-ratio: 1 / 1) {
+  .int-love {
+    left: 30vw;
+    top: 15vh;
+    width: 24vw;
+  }
+
+  .int-love-img { transform: rotate(26deg) scale(1); }
+
+  .int-quote {
+    left: 6vw;
+    right: 6vw;
+    top: 34vh;
+    bottom: auto;
+    transform: translateY(14px);
+    padding: 22px 22px 20px;
+  }
+
+  body.on-interest .int-quote { transform: translateY(-50%); }
+
+  .int-quote p {
+    font-size: 13px;
+    line-height: 1.8;
+    letter-spacing: .02em;
+  }
+
+  .int-quote--2 {
+    left: 6vw;
+    right: 6vw;
+    top: 55vh;
+    transition-delay: .72s;
+  }
+
+  .int-quote--2 p { font-size: 12.4px; line-height: 1.76; }
+
+  .int-stack {
+    right: 6vw;
+    top: 70vh;
+    transform: none;
+  }
+
+  .page--interest { --sh: 19vh; }
+
+  .int-stack-img { border-width: 2px; }
+
+  .int-stack-img:nth-child(2) { margin-left: calc(var(--sh) * -0.60); }
+  .int-stack-img:nth-child(3) { margin-left: calc(var(--sh) * -0.50); }
+}
+
+@media (max-aspect-ratio: 1 / 1) and (max-height: 760px) {
+  .int-love { top: 15vh; width: 22vw; }
+  .int-quote { top: 31vh; padding: 18px 20px 17px; }
+  .int-quote p { font-size: 12.2px; line-height: 1.72; }
+  .int-quote--2 { top: 51vh; }
+  .int-quote--2 p { font-size: 11.8px; line-height: 1.7; }
+  .int-stack { top: 70vh; }
+  .page--interest { --sh: 18vh; }
+}
+
+/* 矮屏横屏：上方框占的比例更小，第二张纸要往下让，免得两张纸贴在一起 */
+@media (max-height: 720px) and (min-aspect-ratio: 1 / 1) {
+  .int-stack { top: 58vh; }
+  .page--interest { --sh: 27.5vh; }
+  .int-quote--2 { top: 71vh; padding: 26px 28px 25px; }
+  .int-quote--2 p { font-size: 15.5px; line-height: 1.9; }
+}
+
+@media (max-height: 660px) and (min-aspect-ratio: 1 / 1) {
+  .int-stack { top: 59vh; }
+  .page--interest { --sh: 26.5vh; }
+  .int-quote--2 { top: 73vh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .int-stack,
+  .int-stack-img { transition-duration: .01ms; }
+}
+
+/* ================= 第五页光标：一本摊开的书 =================
+   常态是合着的棕色精装书，按下时翻成打开的书页。
+   两张图都是 80px 宽，热点落在书的中心。 */
+.page--interest,
+.page--interest * {
+  cursor: url("../assets/cursor-book.png") 40 30, auto;
+}
+
+.page--interest.is-clicking,
+.page--interest.is-clicking * {
+  cursor: url("../assets/cursor-book-open.png") 40 26, auto;
+}
+
+/* 照片上保持合着的书：翻开的那本只属于「真的按下去」这一下 */
+
+/* ===========================================================
+   第六页：结束页（极简白）
+   一张圆形头像 + 宋体名字 + 两段黑体说明，其余全部留白。
+   进入方式与第五页一致：整页从下方升起。
+   =========================================================== */
+.page--end {
+  position: fixed;
+  inset: 0;
+  z-index: 34;
+  overflow: hidden;
+  background: #ffffff;
+  color: #101010;
+  font-family: "Heiti SC", SimHei, "Microsoft YaHei", "PingFang SC",
+    "Hiragino Sans GB", "Source Han Sans SC", sans-serif;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(100%);
+  transition:
+    transform 1.05s cubic-bezier(.22, .61, .36, 1),
+    visibility 0s linear 1.05s;
+}
+
+body.on-end .page--end {
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition: transform 1.05s cubic-bezier(.22, .61, .36, 1);
+}
+
+/* 身后的兴趣页往后退半格，白页压上来时有一点纵深 */
+body.on-end .page--interest {
+  scale: .96;
+  filter: blur(2px) brightness(.86);
+  transition:
+    transform 1.15s cubic-bezier(.22, .61, .36, 1),
+    scale 1.15s cubic-bezier(.22, .61, .36, 1),
+    filter 1.15s ease;
+}
+
+body.on-end .music-btn {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.page--end > * {
+  position: absolute;
+  margin: 0;
+}
+
+/* ---------- 左上的一句设定说明 ---------- */
+.end-note {
+  left: 31.6%;
+  top: 25.8%;
+  width: 6.2em;
+  transform: translate(-50%, -50%);
+  font-size: clamp(12px, 1.78vw, 24px);
+  font-weight: 400;
+  line-height: 1.32;
+  letter-spacing: .02em;
+  text-align: center;
+  color: #1b1b1b;
+}
+
+/* ---------- 中央一列：头像 → 名字 → 出处 ---------- */
+.end-stage {
+  left: 50.2%;
+  top: 17.9vh;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+}
+
+/* figure / h2 自带的外边距会把整列撑歪，先清掉再按设计稿给间距 */
+.end-stage > * { margin: 0; }
+
+.end-avatar {
+  width: min(29.8vh, 17.5vw);
+  height: min(29.8vh, 17.5vw);
+  border-radius: 50%;
+  overflow: hidden;
+  background: #f2f2f2;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .09);
+}
+
+.end-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* 圆形的边和照片自带的圆只差一两像素，放大一点把白边吃掉 */
+  transform: scale(1.015);
+  display: block;
+}
+
+/* 名字用宋体：英文那行再单独用 Times，衬线更接近设计稿 */
+.end-name {
+  margin-top: 1.06vh;
+  font-family: "Songti SC", "STSong", SimSun, "Noto Serif SC", serif;
+  font-size: clamp(15px, 2.1vw, 30px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  color: #0d0d0d;
+}
+
+.end-name--cn {
+  margin-top: .2vh;
+  font-size: clamp(16px, 1.94vw, 28px);
+}
+
+.end-credit {
+  margin-top: 7.9vh;
+  font-size: clamp(12px, 1.86vw, 26px);
+  font-weight: 700;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  color: #0d0d0d;
+}
+
+/* ---------- 左侧：一段招手的自述，窄栏折成七字一行 ---------- */
+.end-call {
+  left: 12.5%;
+  top: 47.3vh;
+  width: 7.55em;
+  font-size: clamp(12px, 1.94vw, 26px);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0;
+  word-break: break-all;
+  color: #111;
+}
+
+/* ---------- 顶部返回提示：白底上换成淡灰细字 ---------- */
+.end-hint {
+  left: 50%;
+  top: clamp(14px, 3vh, 30px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  font-size: clamp(10px, .82vw, 12px);
+  letter-spacing: .3em;
+  white-space: nowrap;
+  color: rgba(20, 20, 20, .32);
+  pointer-events: none;
+  animation: sea-hint-breathe 3.4s ease-in-out infinite;
+}
+
+.end-hint.is-active {
+  animation: none;
+  color: rgba(20, 20, 20, .72);
+}
+
+/* ---------- 竖屏：收起左边的分栏，全部居中 ---------- */
+@media (max-aspect-ratio: 1 / 1) {
+  .end-note {
+    left: 50%;
+    top: 15vh;
+    width: 6.2em;
+    font-size: 13px;
+  }
+
+  .end-stage {
+    left: 50%;
+    top: 22vh;
+  }
+
+  .end-avatar {
+    width: min(30vh, 46vw);
+    height: min(30vh, 46vw);
+  }
+
+  .end-name { margin-top: 2.4vh; font-size: 21px; }
+  .end-name--cn { margin-top: .6vh; font-size: 23px; }
+  .end-credit { margin-top: 4.6vh; font-size: 14.5px; }
+
+  .end-call {
+    left: 50%;
+    top: auto;
+    bottom: 9vh;
+    width: 12em;
+    transform: translateX(-50%);
+    font-size: 15px;
+    line-height: 1.5;
+    word-break: normal;
+    text-align: center;
+  }
+
+  .end-hint { font-size: 10px; }
+}
+
+/* 矮屏（笔记本切到一半的高度）：头像与名字一起缩，避免压到出处 */
+@media (min-aspect-ratio: 1 / 1) and (max-height: 620px) {
+  .end-avatar { width: min(28vh, 15vw); height: min(28vh, 15vw); }
+  .end-credit { margin-top: 6vh; }
+  .end-call { top: 44vh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page--end { transition-duration: .01ms; }
+  .end-hint { animation: none; }
+}
+
+/* ===========================================================
+   结束页「点击落字」
+   白纸上按下就留一句话，不再消失；字号随机，一律纯黑字。
+   每满十下，正中央砸一句红色大字，5 秒后整批清空。
+   --rot 与 font-size 由 js 随机写入。
+   =========================================================== */
+.end-word {
+  position: fixed;
+  z-index: 36;
+  left: 0;
+  top: 0;
+  margin: 0;
+  transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
+  font-family: "Heiti SC", SimHei, "Microsoft YaHei", "PingFang SC",
+    "Hiragino Sans GB", "Source Han Sans SC", "Noto Sans SC",
+    "Segoe UI Symbol", "Apple Symbols", sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.12;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  /* 括号里那几个符号（◉ ❥ ლ）别让系统换成彩色 emoji，否则不是纯黑 */
+  font-variant-emoji: text;
+  color: #0d0d0d;
+  pointer-events: none;
+  /* 没有 fill-mode：动画放完就交回元素自身样式，.is-out 的淡出才盖得住 */
+  animation: endWordIn .42s cubic-bezier(.16, 1.16, .32, 1);
+  transition: opacity .42s ease;
+  will-change: opacity;
+}
+
+.end-word.is-out {
+  opacity: 0;
+}
+
+@keyframes endWordIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(.74);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(1);
+  }
+}
+
+/* 第十下砸下来的那句：红色、大、居中，带一点回弹 */
+.end-word--big {
+  font-size: clamp(26px, 5.4vw, 84px);
+  font-weight: 800;
+  letter-spacing: .02em;
+  line-height: 1.16;
+  white-space: normal;
+  text-wrap: balance;
+  width: min(88vw, 1200px);
+  text-align: center;
+  color: #d81e06;
+  animation: endWordPunch .52s cubic-bezier(.18, 1.3, .4, 1);
+}
+
+@keyframes endWordPunch {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(1.52);
+  }
+  58% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(.95);
+  }
+  78% {
+    transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(1.035);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(1);
+  }
+}
+
+/* 窄屏：红字固定一档大字号（比最大的黑字还大一圈），宽字会折成两行，像盖了个章 */
+@media (max-width: 520px) {
+  .end-word--big {
+    font-size: 36px;
+    width: 92vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .end-word { animation-duration: .01ms; transition-duration: .01ms; }
+  .end-word--big { animation-duration: .01ms; }
+}
+
+/* ---------- 结束页右下角：两行字，左对齐 ----------
+   上面一行取简历（会弹出保存位置选择），下面一行去联系方式（落回海滩页）。
+   黑体、带下划线；用 button 而不是 a：键盘 Tab + 回车也能触发。 */
+.end-links {
+  right: clamp(20px, 3.4vw, 54px);
+  bottom: clamp(18px, 3.8vh, 42px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;      /* 两行左边对齐，右边缘自然长短不一 */
+  gap: clamp(7px, 1.15vh, 13px);
+}
+
+.end-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: "Heiti SC", SimHei, "Microsoft YaHei", "PingFang SC",
+    "Hiragino Sans GB", "Source Han Sans SC", "Noto Sans SC", sans-serif;
+  font-size: clamp(12px, 1.16vw, 18px);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  color: #111;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .3em;
+  cursor: pointer;
+  transition: color .25s ease, text-underline-offset .25s ease;
+}
+
+.end-link:hover {
+  color: #d81e06;
+  text-underline-offset: .46em;
+}
+
+.end-link:active {
+  color: #a8160a;
+}
+
+.end-link:focus-visible {
+  outline: 1px solid #d81e06;
+  outline-offset: 5px;
+}
+
+/* 竖屏：右下角没地方，整块挪到最底下居中（仍保持两行左对齐），避开上面那段自述 */
+@media (max-width: 620px) {
+  .end-links {
+    right: auto;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+  }
+
+  .end-link {
+    font-size: 12.5px;
+  }
+}
+
+/* 取简历时的轻提示：从下面浮上来，2 秒后自己走 */
+.end-toast {
+  position: fixed;
+  z-index: 41;
+  left: 50%;
+  bottom: clamp(64px, 9vh, 96px);
+  transform: translate(-50%, 8px);
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, .88);
+  color: #f6f6f6;
+  font-family: "Heiti SC", SimHei, "Microsoft YaHei", "PingFang SC",
+    "Hiragino Sans GB", "Source Han Sans SC", "Noto Sans SC", sans-serif;
+  font-size: 13px;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .28s ease, transform .28s ease;
+}
+
+.end-toast.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* 竖屏：底部被自述和那两行字占满，提示条改挂到顶部，别压在字上 */
+@media (max-width: 620px) {
+  .end-toast {
+    top: 62px;
+    bottom: auto;
+    transform: translate(-50%, -8px);
+  }
+
+  .end-toast.is-on {
+    transform: translate(-50%, 0);
+  }
+}
